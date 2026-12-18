@@ -7,7 +7,7 @@ import { ShareService } from './share.service';
 import { coverImageUrl, type ShareCardRow } from './share.select';
 
 const mockPrismaService = {
-  property: { findFirst: jest.fn() },
+  property: { findFirst: jest.fn(), findMany: jest.fn() },
 };
 
 const mockConfigService = {
@@ -295,6 +295,40 @@ describe('ShareService', () => {
       prisma.property.findFirst.mockResolvedValue(null);
 
       expect(await service.buildOgImage('prop-1')).toBeNull();
+    });
+  });
+
+  describe('buildSitemap', () => {
+    it('lista só o que é público — a mesma fronteira do card', async () => {
+      prisma.property.findMany.mockResolvedValue([]);
+
+      await service.buildSitemap();
+
+      const where = prisma.property.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({ deletedAt: null, status: PropertyStatus.ACTIVE });
+    });
+
+    it('aponta cada <loc> para a SPA, com o updatedAt como <lastmod>', async () => {
+      prisma.property.findMany.mockResolvedValue([
+        { id: 'prop-1', updatedAt: new Date('2026-12-18T10:00:00.000Z') },
+        { id: 'prop-2', updatedAt: new Date('2026-12-01T08:30:00.000Z') },
+      ]);
+
+      const xml = await service.buildSitemap();
+
+      expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
+      expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+      expect(xml).toContain(
+        '<url><loc>https://app.exemplo.com/properties/prop-1</loc>' +
+          '<lastmod>2026-12-18T10:00:00.000Z</lastmod></url>',
+      );
+      expect(xml).toContain('<loc>https://app.exemplo.com/properties/prop-2</loc>');
+    });
+
+    it('propaga a falha do banco — um sitemap vazio tiraria os imóveis do índice', async () => {
+      prisma.property.findMany.mockRejectedValue(new Error('conexão perdida'));
+
+      await expect(service.buildSitemap()).rejects.toThrow('conexão perdida');
     });
   });
 

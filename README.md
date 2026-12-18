@@ -185,6 +185,7 @@ Todos anotados no Swagger em `/docs`, que é a fonte completa. Resumo:
 | `GET` `POST` `PATCH` `DELETE` | `/whatsapp-numbers` | autenticado | Pool de números distribuído entre imóveis |
 | `POST` | `/geocode/forward` · `/reverse` | autenticado | Endereço ↔ coordenadas, via Nominatim |
 | `GET` | `/share/properties/:id` | público | HTML com Open Graph + redirect para a SPA |
+| `GET` | `/share/sitemap.xml` | público | Sitemap dos imóveis publicados, referenciado pelo `robots.txt` do app |
 | `GET` | `/` | público | Health check (usado pelo Fly) |
 
 ---
@@ -304,6 +305,10 @@ preview sai sem foto, sem preço, sem nada.
 Por isso `GET /share/properties/:id` devolve um HTML mínimo, só com as tags Open Graph do imóvel,
 e redireciona pessoas de verdade para a SPA. A imagem de capa é gerada sob demanda em
 `/share/properties/:id/image.jpg`, no formato que os previews esperam.
+
+Pelo mesmo motivo o sitemap mora aqui, em `GET /share/sitemap.xml`: a lista de imóveis publicados
+só existe no banco, e o `robots.txt` do app pode apontar para um sitemap em outro host do mesmo
+domínio.
 
 </details>
 

@@ -67,7 +67,7 @@ async function bootstrap() {
     .addTag(
       'share',
       'Links compartilháveis de imóvel — HTML com Open Graph para o crawler do WhatsApp, ' +
-        'redirecionando para a SPA',
+        'redirecionando para a SPA — e o sitemap dos imóveis para buscadores',
     )
     .addTag('Health', 'Verificação de saúde da API')
     .build();
