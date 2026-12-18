@@ -137,6 +137,19 @@ describe('Share (e2e)', () => {
     await request(app.getHttpServer()).get(`/share/properties/${activeId}/image.jpg`).expect(404);
   }, 20_000);
 
+  it('o sitemap é XML e lista o imóvel publicado, não o não publicado', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/share/sitemap.xml')
+      .expect(200)
+      .expect('Content-Type', /application\/xml/);
+
+    expect(res.text).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(res.text).toContain(`/properties/${activeId}</loc>`);
+    // O vazamento que `publicVisibilityWhere` existe para impedir: inventário não
+    // publicado descoberto pelo Google.
+    expect(res.text).not.toContain(inactiveId);
+  });
+
   it('a imagem de um imóvel não publicado é 404', async () => {
     await request(app.getHttpServer()).get(`/share/properties/${inactiveId}/image.jpg`).expect(404);
   });

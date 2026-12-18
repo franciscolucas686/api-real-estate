@@ -1,10 +1,18 @@
 import { Controller, Get, Header, NotFoundException, Param, Req, Res } from '@nestjs/common';
-import { ApiExcludeEndpoint, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiExcludeEndpoint,
+  ApiOperation,
+  ApiParam,
+  ApiProduces,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { ShareService } from './share.service';
 
 /**
- * Links compartilháveis de imóvel, com preview no WhatsApp.
+ * O que a API entrega aos crawlers: links compartilháveis de imóvel, com preview no
+ * WhatsApp, e o sitemap para buscadores.
  *
  * Existe porque o app é uma SPA: o `index.html` servido pela Vercel é o mesmo para toda
  * URL e não carrega meta tag nenhuma, e o crawler do WhatsApp não executa JavaScript —
@@ -17,6 +25,45 @@ import { ShareService } from './share.service';
 @Controller('share')
 export class ShareController {
   constructor(private readonly shareService: ShareService) {}
+
+  /**
+   * O sitemap dos imóveis publicados, referenciado pelo `robots.txt` do app.
+   *
+   * Mora na API, e não em `public/` do frontend, porque a lista muda a cada imóvel
+   * publicado; o `robots.txt` pode apontar para um sitemap em outro host do mesmo
+   * domínio, então nenhum rewrite na Vercel é necessário.
+   *
+   * **Ao contrário da rota HTML abaixo, esta pode lançar, e deve.** Um 500 faz o
+   * buscador tentar de novo mais tarde; um `<urlset>` vazio como fallback diria "o site
+   * não tem imóveis" e tiraria tudo do índice. O JSON do `AllExceptionsFilter` aqui é
+   * inofensivo.
+   */
+  @Get('sitemap.xml')
+  @Header('Content-Type', 'application/xml; charset=utf-8')
+  @Header('Cache-Control', 'public, max-age=3600')
+  @ApiProduces('application/xml')
+  @ApiOperation({
+    summary: 'Sitemap dos imóveis publicados',
+    description:
+      'XML no formato sitemaps.org com a URL da SPA de cada imóvel publicado (ACTIVE). ' +
+      'Endpoint público, referenciado pelo robots.txt do app.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Sitemap XML',
+    content: {
+      'application/xml': {
+        example:
+          '<?xml version="1.0" encoding="UTF-8"?>' +
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+          '<url><loc>https://francinegestoraimobiliaria.com/properties/uuid</loc>' +
+          '<lastmod>2026-12-18T00:00:00.000Z</lastmod></url></urlset>',
+      },
+    },
+  })
+  sitemap(): Promise<string> {
+    return this.shareService.buildSitemap();
+  }
 
   /**
    * Nada aqui pode lançar.

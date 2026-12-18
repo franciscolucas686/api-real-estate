@@ -5,6 +5,8 @@ import { ShareController } from './share.controller';
 import { ShareService } from './share.service';
 
 /**
+ * A superfície da API voltada a crawlers: o card de compartilhamento e o sitemap.
+ *
  * Depende de `PrismaModule` direto, não de `PropertiesModule`.
  *
  * O card precisa de um punhado de colunas e de uma foto; `PropertiesService.findOne`

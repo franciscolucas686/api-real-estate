@@ -70,6 +70,36 @@ export class ShareService {
   }
 
   /**
+   * O sitemap dos imóveis publicados, apontando para a SPA.
+   *
+   * Mesma fronteira de visibilidade do card, e pelo mesmo motivo: um imóvel
+   * `PENDING`/`INACTIVE` ou na lixeira listado aqui seria descoberto e indexado pelo
+   * Google. O `select` é só o que o XML usa.
+   *
+   * Lança de propósito — ver o handler em `share.controller.ts`.
+   */
+  async buildSitemap(): Promise<string> {
+    const rows = await this.prisma.property.findMany({
+      where: publicVisibilityWhere(false),
+      select: { id: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    const urls = rows
+      .map(
+        (row) =>
+          `<url><loc>${escapeHtml(this.appPropertyUrl(row.id))}</loc>` +
+          `<lastmod>${row.updatedAt.toISOString()}</lastmod></url>`,
+      )
+      .join('');
+
+    return (
+      '<?xml version="1.0" encoding="UTF-8"?>' +
+      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`
+    );
+  }
+
+  /**
    * A imagem do card, com tamanho garantido.
    *
    * O original guardado é 1920×1080 (~350KB), acima do que o WhatsApp aceita para
